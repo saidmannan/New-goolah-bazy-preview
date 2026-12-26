@@ -66,40 +66,33 @@ var cvs=document.createElement('canvas');cvs.width=cvs.height=1024;var cx=cvs.ge
 for(var i=0;i<9000;i++){var gv=110+Math.random()*115|0;cx.fillStyle='rgba('+gv+','+(gv-8)+','+(gv-22)+','+(.5+Math.random()*.5)+')';cx.beginPath();cx.arc(Math.random()*512,Math.random()*512,.6+Math.random()*2.6,0,6.283);cx.fill()}
 for(var i=0;i<45;i++){var bx=Math.random()*512,by=Math.random()*512,br=40+Math.random()*80,gr=cx.createRadialGradient(bx,by,0,bx,by,br),dk=Math.random()<.5;gr.addColorStop(0,dk?'rgba(70,55,35,.16)':'rgba(255,245,220,.14)');gr.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=gr;cx.fillRect(bx-br,by-br,br*2,br*2)}
 var tex=new THREE.CanvasTexture(cvs);tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;tex.anisotropy=8;tex.encoding=THREE.sRGBEncoding;
-var gm=new THREE.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:1.2,vertexColors:true,roughness:1});
-/* Real scanned Poly Haven ground materials. Loaded only when a field is selected. */
-var groundLoader=new THREE.TextureLoader();
-var groundSpecs=[
- {folder:'desert-sand',name:'aerial_sand'},
- {folder:'meadow-ground',name:'aerial_grass_rock'},
- {folder:'dry-earth',name:'dirt_aerial_02'},
- {folder:'red-desert',name:'aerial_ground_rock'},
- {folder:'dry-earth',name:'dirt_aerial_02'}
-];
-var groundCache={};
-function loadGroundMaterial(index){
- var spec=groundSpecs[index];if(!spec)return;
- var key=spec.folder+'/'+spec.name,pack=groundCache[key];
- function applyPack(p){
-  if(!p||!p.map)return;
-  gm.map=p.map;gm.normalMap=p.normal||null;gm.roughnessMap=p.rough||null;
-  gm.bumpMap=null;gm.normalScale.set(.42,.42);gm.needsUpdate=true;
- }
- if(pack){if(pack.ready)applyPack(pack);return}
- pack={map:null,normal:null,rough:null,pending:3,ready:false};groundCache[key]=pack;
- var base='assets/ground/'+spec.folder+'/'+spec.name;
- function settle(){pack.pending--;if(pack.pending<=0){pack.ready=true;if(arSel===index)applyPack(pack)}}
- function configure(t,isColor){t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());if(isColor)t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;return t}
- groundLoader.load(base+'_diff_1k.jpg',function(t){pack.map=configure(t,true);if(arSel===index){gm.map=pack.map;gm.bumpMap=null;gm.needsUpdate=true}settle()},function(){},function(e){console.warn('Ground color map failed:',key,e);settle()});
- groundLoader.load(base+'_nor_gl_1k.jpg',function(t){pack.normal=configure(t,false);if(arSel===index){gm.normalMap=pack.normal;gm.normalScale.set(.42,.42);gm.needsUpdate=true}settle()},function(){},function(e){console.warn('Ground normal map failed:',key,e);settle()});
- groundLoader.load(base+'_rough_1k.jpg',function(t){pack.rough=configure(t,false);if(arSel===index){gm.roughnessMap=pack.rough;gm.needsUpdate=true}settle()},function(){},function(e){console.warn('Ground roughness map failed:',key,e);settle()});
-}
+var gm=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,metalness:0});
 var SX0=-2.7,SX1=2.7,SZ0=-6.3,SZ1=-5.7;
 S.add(new THREE.Mesh(grid(-5,5,-19,9,.1,function(x,z){return MATS.some(function(M){return Math.abs(x-M.x)<.3&&Math.abs(z-M.z)<.3})}),gm));
 MATS.forEach(function(M){S.add(new THREE.Mesh(grid(M.x-.3,M.x+.3,M.z-.3,M.z+.3,.005,null),gm))});MATS.forEach(function(M,i){var d=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.004,16),new THREE.MeshBasicMaterial({color:i%2?0x3a6fd0:0xd04a3a}));d.position.set(M.x+.4,H(M.x+.4,M.z)+.003,M.z);mk.push(d)});
 S.children.forEach(function(o){if(o.isMesh&&o.material===gm)o.receiveShadow=true});
 var HM=new THREE.MeshStandardMaterial({color:0x4d7a3a,roughness:1}),PM=new THREE.MeshStandardMaterial({color:0xb9ad98,roughness:1});(function(){var pn=700,pi=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),PM,pn),pd=new THREE.Object3D();for(var k=0;k<pn;k++){var px=(Math.random()-.5)*9.4,pz=-18+Math.random()*26,pr=.004+Math.random()*.012;if(MATS.some(function(M){return Math.hypot(px-M.x,pz-M.z)<.35}))pr=0;pd.position.set(px,H(px,pz)-pr*.2,pz);pd.scale.set(pr*(1+Math.random()*.6),pr*.5,pr*(1+Math.random()*.6));pd.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);pd.updateMatrix();pi.setMatrixAt(k,pd.matrix)}pi.castShadow=true;pi.receiveShadow=true;S.add(pi)})();
 var steel=new THREE.MeshStandardMaterial({color:0xc8ccd2,metalness:1,roughness:.22,envMap:env,envMapIntensity:1.3});
+/* Three-dimensional desert outcrops around the playable court: actual lit geometry, not ground decals. */
+(function(){
+ var rockMat=new THREE.MeshStandardMaterial({color:0x88745d,roughness:.96,metalness:0});
+ var rockGeo=new THREE.IcosahedronGeometry(1,1),count=190;
+ var rocks=new THREE.InstancedMesh(rockGeo,rockMat,count),dummy=new THREE.Object3D();
+ for(var i=0;i<count;i++){
+  var side=i%4,along=Math.random(),x,z;
+  if(side===0){x=-6.1-Math.random()*7;z=-21+along*33}
+  else if(side===1){x=6.1+Math.random()*7;z=-21+along*33}
+  else if(side===2){x=-12+Math.random()*24;z=-21-Math.random()*7}
+  else{x=-12+Math.random()*24;z=10+Math.random()*7}
+  var s=.10+Math.random()*.42;
+  dummy.position.set(x,-.10+s*.22,z);
+  dummy.scale.set(s*(.75+Math.random()*.8),s*(.45+Math.random()*.55),s*(.7+Math.random()*.9));
+  dummy.rotation.set(Math.random()*.45,Math.random()*Math.PI,Math.random()*.45);
+  dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);
+ }
+ rocks.castShadow=true;rocks.receiveShadow=true;S.add(rocks);
+})();
+
 
 var wallImg=new Image(),wcv=document.createElement('canvas');wcv.width=2400;wcv.height=960;var wtex=new THREE.CanvasTexture(wcv);wtex.encoding=THREE.sRGBEncoding;wtex.anisotropy=8;
 function drawWall(){var x=wcv.getContext('2d');x.fillStyle='#cbdde6';x.fillRect(0,0,2400,960);if(wallImg.complete&&wallImg.naturalWidth)x.drawImage(wallImg,0,0,2400,672);var g=x.createLinearGradient(0,672,0,960);g.addColorStop(0,'#2f86cf');g.addColorStop(1,'#1d5f9e');x.fillStyle=g;x.fillRect(0,672,2400,288);x.textAlign='center';x.textBaseline='middle';x.direction='rtl';var L=['چو عضوی به درد آورد روزگار','دگر عضوها را نماند قرار'],fs=124,ff=function(){return 'bold '+fs+'px "Geeza Pro","Noto Naskh Arabic","Vazirmatn",Tahoma,Arial,serif'};x.font=ff();while(fs>50&&Math.max(x.measureText(L[0]).width,x.measureText(L[1]).width)>2150){fs-=4;x.font=ff()}x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=8;x.shadowOffsetY=4;x.fillStyle='#fff6dc';x.fillText(L[0],1200,672+288*.3);x.fillText(L[1],1200,672+288*.72);wtex.needsUpdate=true}
@@ -512,8 +505,7 @@ function paintArena(i){
   var v=cx.createRadialGradient(512,480,40,512,480,700);v.addColorStop(0,'rgba(115,145,205,.12)');v.addColorStop(1,'rgba(0,0,0,.42)');cx.fillStyle=v;cx.fillRect(0,0,1024,1024);
  }
  tex.needsUpdate=true;gm.bumpScale=i===1?.48:i===2?.32:i===4?.55:1.05;
-}function applyArena(i){var A=AR[i];arSel=i;paintArena(i);loadGroundMaterial(i);PM.color.setHex([0x9b8060,0x566c37,0xe1e7ed,0x9c5035,0x35415d][i]);HM.color.setHex([0x4d7a3a,0x315b28,0x8797a7,0x87502f,0x25344a][i]);if(MTN)MTN.color.setHex(i===4?0x2c385c:0xffffff);SKY.forEach(function(p){p.visible=i<2});gm.color.setRGB(A.g[0],A.g[1],A.g[2]);S.fog.color.setHex(A.f);S.background.setHex(A.f);wall.material.color.setHex(0xffffff);HM.color.setHex(A.hd);PM.color.setHex(A.pb);sun.color.setHex(A.sn);sun.intensity=A.si;sk.material=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){float t=smoothstep(-.05,.6,h);vec3 c=mix(vec3('+A.h.join(',')+'),vec3('+A.t.join(',')+'),t);gl_FragColor=vec4(c,1.);}'})}
-loadGroundMaterial(arSel);
+}function applyArena(i){var A=AR[i];arSel=i;paintArena(i);PM.color.setHex([0x9b8060,0x566c37,0xe1e7ed,0x9c5035,0x35415d][i]);HM.color.setHex([0x4d7a3a,0x315b28,0x8797a7,0x87502f,0x25344a][i]);if(MTN)MTN.color.setHex(i===4?0x2c385c:0xffffff);SKY.forEach(function(p){p.visible=i<2});gm.color.setRGB(A.g[0],A.g[1],A.g[2]);S.fog.color.setHex(A.f);S.background.setHex(A.f);wall.material.color.setHex(0xffffff);HM.color.setHex(A.hd);PM.color.setHex(A.pb);sun.color.setHex(A.sn);sun.intensity=A.si;sk.material=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){float t=smoothstep(-.05,.6,h);vec3 c=mix(vec3('+A.h.join(',')+'),vec3('+A.t.join(',')+'),t);gl_FragColor=vec4(c,1.);}'})}
 function rowOf(title,items,get,set){var r=document.createElement('div');r.style.cssText='display:flex;flex-direction:column;gap:6px;align-items:center';var l=document.createElement('div');l.textContent=title;l.style.cssText='font-size:16px;font-weight:bold';r.appendChild(l);var w=document.createElement('div');w.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center';var bs=[];function h2(){bs.forEach(function(b,k){var on=get()===k;b.style.borderColor=on?'#ffe27a':'#fff';b.style.transform=on?'scale(1.08)':'scale(1)';b.style.fontWeight=on?'bold':'normal';b.textContent=(on?'✓ ':'')+items[k]})}items.forEach(function(n,k){var b=document.createElement('button');b.textContent=n;b.style.cssText='font-size:15px;padding:9px 14px;border:3px solid #fff';b.onclick=function(){set(k);h2();rowsU()};bs.push(b);w.appendChild(b)});ROWS.push(h2);h2();r.appendChild(w);return r}
 var cr=document.createElement('div');cr.textContent='SMQ';cr.style.cssText='font-size:20px;letter-spacing:8px;color:#ffe27a;font-weight:bold;margin-top:-10px';
 var ct=document.createElement('div');ct.textContent='رنگ گله‌ها';ct.style.cssText='font-size:16px;font-weight:bold;margin-bottom:-4px';
