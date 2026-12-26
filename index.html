@@ -98,7 +98,7 @@ function add(p,geo,m,px,py,pz){var o=new THREE.Mesh(geo,m);o.position.set(px,py,
 add(g,new THREE.BoxGeometry(2*W*co,H+.1,.08),dm,0,y,bz);
 add(g,new THREE.CylinderGeometry(.13,.17,y-.8,14),sm,0,(y-.8)/2,0);add(g,new THREE.CylinderGeometry(.34,.4,.18,14),dm,0,.09,0);
 g.position.set(x,0,z);g.rotation.y=ry;HEDGE.push(g);S.add(g)}
-[-13,-6,1].forEach(function(z){tri(-6.8,2.4,z,Math.PI/2);tri(6.8,2.4,z,-Math.PI/2)});
+[-12,-4,4].forEach(function(z){tri(-6.8,2.4,z,Math.PI/2);tri(6.8,2.4,z,-Math.PI/2)});
 board(0,2.4,9.8,Math.PI,true,true);
 var cols=[0xd8433b,0xf2b632,0x2f9e6e,0x2f6fc4,0xf4efe2],fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute([-.14,0,0,.14,0,0,0,-.32,0],3));
 var fm=cols.map(function(c){return new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide})});
@@ -135,7 +135,7 @@ if(THREE.GLTFLoader){
   var meshCount=0;
   treeRoot.traverse(function(o){if(o.isMesh){meshCount++;o.visible=true;o.frustumCulled=false;o.castShadow=!lowEnd;o.receiveShadow=false;if(o.material){o.material.side=THREE.DoubleSide;o.material.needsUpdate=true}}});
   if(!meshCount)throw new Error('فایل دریافت شد، اما هیچ مش سه‌بعدی در مدل پیدا نشد');
-  var positions=[[-4.35,-16.5],[4.35,-9.5],[-4.35,-2.5],[4.35,4.5]];
+  var positions=[[-4.45,-16],[4.45,-16],[-4.45,-8],[4.45,-8],[-4.45,0],[4.45,0],[-4.45,8],[4.45,8]];
   positions.forEach(function(p){var tree=treeRoot.clone(true);tree.position.set(p[0],0,p[1]);S.add(tree)});
   treeStatus.textContent='درخت واقعی آماده شد؛ '+meshCount+' بخش سه‌بعدی';treeStatus.style.background='#176b39';
   setTimeout(function(){if(treeStatus.parentNode)treeStatus.parentNode.removeChild(treeStatus)},3500);
