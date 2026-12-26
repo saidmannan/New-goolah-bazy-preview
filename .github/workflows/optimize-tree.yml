@@ -40,12 +40,19 @@ jobs:
           echo "Optimized model size:"
           ls -lh "$OUT"
           gltf-transform inspect "$OUT"
-      - name: Commit optimized model to preview only
+      - name: Bundle matching Three.js r128 GLTFLoader locally
+        run: |
+          set -euo pipefail
+          mkdir -p vendor
+          curl -fsSL "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" -o vendor/GLTFLoader-r128.js
+          test -s vendor/GLTFLoader-r128.js
+          grep -q "THREE.GLTFLoader" vendor/GLTFLoader-r128.js
+      - name: Commit optimized model and local loader to preview only
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/trees/tree_small_02/tree_small_02_optimized.glb
+          git add assets/trees/tree_small_02/tree_small_02_optimized.glb vendor/GLTFLoader-r128.js
           git diff --cached --quiet && { echo "Optimized model unchanged"; exit 0; }
-          git commit -m "Add optimized mobile tree model to preview"
+          git commit -m "Add optimized mobile tree model and local loader to preview"
           git pull --rebase origin main
           git push
