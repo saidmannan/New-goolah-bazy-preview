@@ -440,7 +440,7 @@ function applySnowEnvironment(i){
  if(snowEnvironmentLoading)return;
  snowEnvironmentLoading=true;
  new THREE.TextureLoader().load('assets/terrain/snow_environment_diffuse.jpg',function(t){
-  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(28,28);t.anisotropy=4;t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(28,28);t.anisotropy=lowEnd?2:Math.min(4,R.capabilities.getMaxAnisotropy());t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;
   snowEnvironmentMap=t;snowEnvironmentLoading=false;
   if(arSel===2){gd.material.map=t;gd.material.needsUpdate=true;}
  },undefined,function(e){snowEnvironmentLoading=false;console.warn('Snow environment texture failed',e)});
@@ -466,6 +466,15 @@ function snowUpdate(dt){
  o.attribute.needsUpdate=true;
 }
 function loadTerrain(i){
+ Object.keys(terrainTextureCache).forEach(function(k){
+  if(Number(k)!==i){
+   var old=terrainTextureCache[k];
+   if(old.map)old.map.dispose();
+   if(old.normal)old.normal.dispose();
+   delete terrainTextureCache[k];
+  }
+ });
+ gm.map=null;gm.normalMap=null;gm.needsUpdate=true;
  var spec=terrainSpecs[i],entry=terrainTextureCache[i];
  if(!entry){
   entry=terrainTextureCache[i]={map:null,normal:null,loading:true};
@@ -473,7 +482,7 @@ function loadTerrain(i){
   function configure(t,isColor){
    t.wrapS=t.wrapT=THREE.RepeatWrapping;
    t.repeat.set(1/spec.tile,1/spec.tile);
-   t.anisotropy=8;
+   t.anisotropy=lowEnd?2:Math.min(4,R.capabilities.getMaxAnisotropy());
    if(isColor)t.encoding=THREE.sRGBEncoding;
    t.needsUpdate=true;
    return t;
