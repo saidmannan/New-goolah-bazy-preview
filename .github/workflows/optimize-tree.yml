@@ -32,7 +32,6 @@ jobs:
             --simplify true \
             --simplify-ratio 0.12 \
             --simplify-error 0.02 \
-            --texture-compress webp \
             --texture-size 512 \
             --flatten false \
             --join false \
