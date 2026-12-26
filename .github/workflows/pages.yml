@@ -32,46 +32,6 @@ jobs:
             --exclude='assets/trees/tree_small_02/SOURCE.txt' \
             ./ _site/
           du -sh _site
-      - name: Download optimized CC0 arena materials
-        run: |
-          mkdir -p _site/assets/terrain
-          python - <<'PY'
-          import io, json, os, urllib.request, zipfile
-          OUT = "_site/assets/terrain"
-          UA = "GoolahBazy-Preview/1.0 (https://github.com/saidmannan/New-goolah-bazy-preview; mobile game preview)"
-          assets = {
-              "Ground096A": ("desert_sand", 2),
-              "Grass001": ("meadow", 1.4),
-              "Ground043": ("snow_arena", 3),
-              "Gravel025": ("red_desert", 1.5),
-              "Ground051": ("moonlit", 2),
-              "Snow015": ("snow_environment", 2),
-          }
-          manifest = {}
-          for asset_id, (name, tile_m) in assets.items():
-              url = "https://ambientcg.com/get?file=" + asset_id + "_1K-JPG.zip"
-              req = urllib.request.Request(url, headers={"User-Agent": UA})
-              with urllib.request.urlopen(req, timeout=90) as response:
-                  archive = zipfile.ZipFile(io.BytesIO(response.read()))
-              members = archive.namelist()
-              color = next((p for p in members if p.lower().endswith("_color.jpg")), None)
-              normal = next((p for p in members if p.lower().endswith("_normalgl.jpg")), None)
-              if not color or not normal:
-                  raise RuntimeError("Missing Color/NormalGL maps in " + asset_id + ": " + str(members[:20]))
-              for suffix, member in (("diffuse", color), ("normal", normal)):
-                  target = os.path.join(OUT, name + "_" + suffix + ".jpg")
-                  with open(target, "wb") as file:
-                      file.write(archive.read(member))
-                  print(target, os.path.getsize(target))
-              manifest[name] = {
-                  "source": "https://ambientcg.com/view?id=" + asset_id,
-                  "license": "CC0",
-                  "resolution": "1K JPG",
-                  "tile_width_m": tile_m
-              }
-          with open(os.path.join(OUT, "manifest.json"), "w", encoding="utf-8") as file:
-              json.dump(manifest, file, ensure_ascii=False, indent=2)
-          PY
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
