@@ -1,1 +1,1 @@
-Tree Small 02 by Rico Cilliers / Poly Haven. CC0 1.0. Downloaded through the official Poly Haven API at 1K resolution. Preview asset only; optimize and test before runtime use.\n
+Tree Small 02 by Rico Cilliers / Poly Haven. CC0 1.0. Official 1K Blend source and dependencies downloaded through Poly Haven API. Not yet optimized or integrated into the game.
