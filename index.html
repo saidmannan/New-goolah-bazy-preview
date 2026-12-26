@@ -426,11 +426,11 @@ function hl(){sws.forEach(function(r,tm){r.forEach(function(s,ci){s.style.border
 hl();applyTC();bdUpd();var nP=1,HS={1:[true,true,false,false],2:[true,true,true,true],3:[true,true,true,true],4:[true,true,true,true]},arSel=0,ARN=['صحرای خاکی','چمنزار','برفی','صحرای سرخ','شب مهتابی'],AR=[{g:[1,1,1],t:[.14,.45,.92],h:[.68,.84,.98],f:0xbcd8f2,w:0xe8e2d4,hd:0x4d7a3a,pb:0xb9ad98,sn:0xfff0c4,si:1.55},{g:[.35,.75,.34],t:[.20,.45,.85],h:[.72,.84,.92],f:0xb8d4e8,w:0xd9d3c0,hd:0x2f6b2a,pb:0x8c8a80,sn:0xfff6dc,si:1.25},{g:[1.3,1.4,1.7],t:[.55,.64,.78],h:[.85,.88,.92],f:0xd5dce6,w:0xcfd6df,hd:0xe6eef5,pb:0x9aa3ad,sn:0xe8f0ff,si:1.0},{g:[1.15,.7,.5],t:[.35,.50,.75],h:[.92,.78,.62],f:0xd9b48c,w:0xb5764a,hd:0x8a5a2b,pb:0x7a4b2a,sn:0xffd9a8,si:1.3},{g:[.35,.4,.6],t:[.02,.04,.12],h:[.10,.14,.30],f:0x10172f,w:0x2a3350,hd:0x1d3a2a,pb:0x3a4560,sn:0x9db4ff,si:.6}];
 var terrainTextureCache={};
 var terrainSpecs=[
- {name:'desert_sand',tile:15},
+ {name:'desert_sand',tile:2},
  {name:'meadow',tile:1.4},
- {name:'snow_arena',tile:2},
- {name:'red_desert',tile:2},
- {name:'moonlit',tile:20}
+ {name:'snow_arena',tile:3},
+ {name:'red_desert',tile:1.5},
+ {name:'moonlit',tile:2}
 ];
 var snowEnvironmentMap=null,snowEnvironmentLoading=false;
 function applySnowEnvironment(i){
@@ -440,7 +440,7 @@ function applySnowEnvironment(i){
  if(snowEnvironmentLoading)return;
  snowEnvironmentLoading=true;
  new THREE.TextureLoader().load('assets/terrain/snow_environment_diffuse.jpg',function(t){
-  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(14,14);t.anisotropy=4;t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(28,28);t.anisotropy=4;t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;
   snowEnvironmentMap=t;snowEnvironmentLoading=false;
   if(arSel===2){gd.material.map=t;gd.material.needsUpdate=true;}
  },undefined,function(e){snowEnvironmentLoading=false;console.warn('Snow environment texture failed',e)});
@@ -554,6 +554,7 @@ function paintArena(i){
  }
  tex.needsUpdate=true;gm.bumpScale=i===1?.48:i===2?.32:i===4?.55:1.05;
 }function applyArena(i){var A=AR[i];arSel=i;loadTerrain(i);applySnowEnvironment(i);PM.color.setHex([0x9b8060,0x566c37,0xe1e7ed,0x9c5035,0x35415d][i]);HM.color.setHex([0x4d7a3a,0x315b28,0x8797a7,0x87502f,0x25344a][i]);if(MTN)MTN.color.setHex(i===4?0x2c385c:(i===2?0xeaf2ff:0xffffff));SKY.forEach(function(p){p.visible=i<2});gm.color.setHex(i===4?0x8793ad:(i===2?0xdde5ef:0xffffff));gm.bumpMap=null;gm.bumpScale=0;S.fog.color.setHex(A.f);S.background.setHex(A.f);wall.material.color.setHex(0xffffff);HM.color.setHex(A.hd);PM.color.setHex(A.pb);sun.color.setHex(A.sn);sun.intensity=A.si;sk.material=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){float t=smoothstep(-.05,.6,h);vec3 c=mix(vec3('+A.h.join(',')+'),vec3('+A.t.join(',')+'),t);gl_FragColor=vec4(c,1.);}'})}
+applyArena(arSel);
 function rowOf(title,items,get,set){var r=document.createElement('div');r.style.cssText='display:flex;flex-direction:column;gap:6px;align-items:center';var l=document.createElement('div');l.textContent=title;l.style.cssText='font-size:16px;font-weight:bold';r.appendChild(l);var w=document.createElement('div');w.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center';var bs=[];function h2(){bs.forEach(function(b,k){var on=get()===k;b.style.borderColor=on?'#ffe27a':'#fff';b.style.transform=on?'scale(1.08)':'scale(1)';b.style.fontWeight=on?'bold':'normal';b.textContent=(on?'✓ ':'')+items[k]})}items.forEach(function(n,k){var b=document.createElement('button');b.textContent=n;b.style.cssText='font-size:15px;padding:9px 14px;border:3px solid #fff';b.onclick=function(){set(k);h2();rowsU()};bs.push(b);w.appendChild(b)});ROWS.push(h2);h2();r.appendChild(w);return r}
 var cr=document.createElement('div');cr.textContent='SMQ';cr.style.cssText='font-size:20px;letter-spacing:8px;color:#ffe27a;font-weight:bold;margin-top:-10px';
 var ct=document.createElement('div');ct.textContent='رنگ گله‌ها';ct.style.cssText='font-size:16px;font-weight:bold;margin-bottom:-4px';
