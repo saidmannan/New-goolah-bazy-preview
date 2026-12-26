@@ -135,7 +135,7 @@ if(THREE.GLTFLoader){
   var meshCount=0;
   treeRoot.traverse(function(o){if(o.isMesh){meshCount++;o.visible=true;o.frustumCulled=false;o.castShadow=!lowEnd;o.receiveShadow=false;if(o.material){o.material.side=THREE.DoubleSide;o.material.needsUpdate=true}}});
   if(!meshCount)throw new Error('فایل دریافت شد، اما هیچ مش سه‌بعدی در مدل پیدا نشد');
-  var positions=[[-4.45,-16],[4.45,-16],[-4.45,-8],[4.45,-8],[-4.45,0],[4.45,0],[-4.45,8],[4.45,8]];
+  var positions=[[-5.9,-16],[5.9,-16],[-5.9,-8],[5.9,-8],[-5.9,0],[5.9,0],[-5.9,8],[5.9,8]];
   positions.forEach(function(p){var tree=treeRoot.clone(true);tree.position.set(p[0],0,p[1]);S.add(tree)});
   treeStatus.textContent='درخت واقعی آماده شد؛ '+meshCount+' بخش سه‌بعدی';treeStatus.style.background='#176b39';
   setTimeout(function(){if(treeStatus.parentNode)treeStatus.parentNode.removeChild(treeStatus)},3500);
