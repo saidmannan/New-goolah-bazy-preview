@@ -10,56 +10,48 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download complete 1K glTF package from Poly Haven API
+      - name: Download official 1K model and all dependencies from Poly Haven API
         shell: bash
         run: |
           python - <<'PY'
-          import hashlib, json, pathlib, requests
+          import hashlib, pathlib, requests
           session = requests.Session()
           session.headers["User-Agent"] = "GoolahBazyPreview/1.0 (https://github.com/saidmannan/New-goolah-bazy-preview; mobile game preview)"
           api = session.get("https://api.polyhaven.com/files/tree_small_02", timeout=60)
           api.raise_for_status()
           files = api.json()
-          model = files["gltf"]["1k"]["gltf"]
+          # Poly Haven's documented model-download structure: the 1K Blend file
+          # plus every dependency listed in its include map.
+          model = files["blend"]["1k"]["blend"]
+          if not model.get("include"):
+              raise SystemExit("Poly Haven API returned no model dependencies; refusing an incomplete download.")
+          downloads = [("tree_small_02.blend", model)]
+          downloads.extend((name, item) for name, item in model["include"].items())
           out = pathlib.Path("assets/trees/tree_small_02")
           out.mkdir(parents=True, exist_ok=True)
-          downloads = {"tree_small_02_1k.gltf": model}
-          for relative_path, record in model.get("include", {}).items():
-              downloads[relative_path] = record
-          if len(downloads) < 2:
-              raise SystemExit("The API did not provide the glTF dependencies; refusing an incomplete model.")
-          for relative_path, record in downloads.items():
-              target = out / pathlib.PurePosixPath(relative_path)
+          for relative, record in downloads:
+              target = out / pathlib.PurePosixPath(relative)
               target.parent.mkdir(parents=True, exist_ok=True)
               response = session.get(record["url"], timeout=240)
               response.raise_for_status()
               data = response.content
               expected = record.get("md5")
               if expected and hashlib.md5(data).hexdigest() != expected:
-                  raise SystemExit(f"MD5 mismatch for {relative_path}")
+                  raise SystemExit(f"MD5 mismatch for {relative}")
               target.write_bytes(data)
               print(f"Downloaded {target}: {len(data)} bytes")
-          gltf_path = out / "tree_small_02_1k.gltf"
-          gltf = json.loads(gltf_path.read_text(encoding="utf-8"))
-          missing = []
-          for item in gltf.get("buffers", []) + gltf.get("images", []):
-              uri = item.get("uri", "")
-              if uri and not uri.startswith("data:") and not (out / uri).exists():
-                  missing.append(uri)
-          if missing:
-              raise SystemExit("Missing glTF dependencies: " + ", ".join(missing))
           (out / "SOURCE.txt").write_text(
               "Tree Small 02 by Rico Cilliers / Poly Haven. CC0 1.0. "
-              "Downloaded through the official Poly Haven API at 1K resolution. "
-              "Preview asset only; optimize and test before runtime use.\\n",
+              "Official 1K Blend source and dependencies downloaded through Poly Haven API. "
+              "Not yet optimized or integrated into the game.\n",
               encoding="utf-8")
-          print(f"Verified {len(downloads)} files; all glTF buffer/image references exist.")
+          print(f"Verified download of {len(downloads)} files.")
           PY
-      - name: Commit downloaded asset to preview only
+      - name: Commit downloaded source asset to preview only
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/trees/tree_small_02
           git diff --cached --quiet && { echo "No new asset files to commit"; exit 0; }
-          git commit -m "Add complete Poly Haven Tree Small 02 preview asset"
+          git commit -m "Download complete Poly Haven tree source asset"
           git push
