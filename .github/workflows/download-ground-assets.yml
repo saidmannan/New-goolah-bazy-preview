@@ -1,0 +1,74 @@
+name: Download selected Poly Haven ground materials (Preview only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/download-ground-assets.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download mobile-sized PBR maps from official Poly Haven API
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, pathlib, requests, re
+          session = requests.Session()
+          session.headers["User-Agent"] = "GoolahBazyPreview/1.0 (https://github.com/saidmannan/New-goolah-bazy-preview; mobile game terrain materials)"
+          assets = {
+              "aerial_sand": "desert-sand",
+              "dirt_aerial_02": "dry-earth",
+              "aerial_grass_rock": "meadow-ground",
+              "aerial_ground_rock": "red-desert",
+              "snow_field_aerial": "snowy-environment-only",
+          }
+          root = pathlib.Path("assets/ground")
+          root.mkdir(parents=True, exist_ok=True)
+          for slug, folder in assets.items():
+              response = session.get(f"https://api.polyhaven.com/files/{slug}", timeout=60)
+              response.raise_for_status()
+              data = response.json()
+              out = root / folder
+              out.mkdir(parents=True, exist_ok=True)
+              downloaded = []
+              for map_name, resolutions in data.items():
+                  if not isinstance(resolutions, dict) or "1k" not in resolutions:
+                      continue
+                  formats = resolutions["1k"]
+                  if not isinstance(formats, dict):
+                      continue
+                  chosen = formats.get("jpg") or formats.get("png")
+                  if not isinstance(chosen, dict) or not chosen.get("url"):
+                      continue
+                  file_name = pathlib.Path(chosen["url"].split("?")[0]).name
+                  target = out / file_name
+                  r = session.get(chosen["url"], timeout=180)
+                  r.raise_for_status()
+                  raw = r.content
+                  if chosen.get("md5") and hashlib.md5(raw).hexdigest() != chosen["md5"]:
+                      raise SystemExit(f"MD5 mismatch: {slug}/{file_name}")
+                  target.write_bytes(raw)
+                  downloaded.append((map_name, file_name, len(raw)))
+              if not downloaded:
+                  raise SystemExit(f"No 1K JPG/PNG maps found for {slug}; refusing incomplete asset.")
+              with (out / "SOURCE.txt").open("w", encoding="utf-8") as f:
+                  f.write(f"Poly Haven: https://polyhaven.com/a/{slug}\n")
+                  f.write("License: CC0 1.0. Downloaded via the official Poly Haven API.\n")
+                  f.write("Selected maps (1K) for mobile preview use:\n")
+                  for map_name, file_name, size in downloaded:
+                      f.write(f"- {map_name}: {file_name} ({size} bytes)\n")
+              print(f"{slug}: {len(downloaded)} maps")
+          PY
+      - name: Commit verified ground materials to Preview only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/ground
+          git diff --cached --quiet && { echo "No ground asset changes"; exit 0; }
+          git commit -m "Add selected Poly Haven PBR ground materials to preview"
+          git pull --rebase origin main
+          git push
