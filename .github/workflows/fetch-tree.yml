@@ -10,28 +10,50 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download complete 1K tree package
+      - name: Download complete 1K glTF package from Poly Haven API
         shell: bash
         run: |
           python - <<'PY'
-          import io, pathlib, requests, zipfile
-          url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/tree_small_02.zip"
-          response = requests.get(url, timeout=180, headers={"User-Agent":"GoolahBazyPreview/1.0"})
-          response.raise_for_status()
-          archive = zipfile.ZipFile(io.BytesIO(response.content))
+          import hashlib, json, pathlib, requests
+          session = requests.Session()
+          session.headers["User-Agent"] = "GoolahBazyPreview/1.0 (https://github.com/saidmannan/New-goolah-bazy-preview; mobile game preview)"
+          api = session.get("https://api.polyhaven.com/files/tree_small_02", timeout=60)
+          api.raise_for_status()
+          files = api.json()
+          model = files["gltf"]["1k"]["gltf"]
           out = pathlib.Path("assets/trees/tree_small_02")
           out.mkdir(parents=True, exist_ok=True)
-          names = [n for n in archive.namelist() if not n.endswith("/")]
-          if not any(n.lower().endswith((".gltf", ".glb")) for n in names):
-              raise SystemExit("Archive does not contain a glTF/GLB model")
-          for name in names:
-              target = out / pathlib.PurePosixPath(name).name
-              target.write_bytes(archive.read(name))
-              print(f"Extracted {target}: {target.stat().st_size} bytes")
+          downloads = {"tree_small_02_1k.gltf": model}
+          for relative_path, record in model.get("include", {}).items():
+              downloads[relative_path] = record
+          if len(downloads) < 2:
+              raise SystemExit("The API did not provide the glTF dependencies; refusing an incomplete model.")
+          for relative_path, record in downloads.items():
+              target = out / pathlib.PurePosixPath(relative_path)
+              target.parent.mkdir(parents=True, exist_ok=True)
+              response = session.get(record["url"], timeout=240)
+              response.raise_for_status()
+              data = response.content
+              expected = record.get("md5")
+              if expected and hashlib.md5(data).hexdigest() != expected:
+                  raise SystemExit(f"MD5 mismatch for {relative_path}")
+              target.write_bytes(data)
+              print(f"Downloaded {target}: {len(data)} bytes")
+          gltf_path = out / "tree_small_02_1k.gltf"
+          gltf = json.loads(gltf_path.read_text(encoding="utf-8"))
+          missing = []
+          for item in gltf.get("buffers", []) + gltf.get("images", []):
+              uri = item.get("uri", "")
+              if uri and not uri.startswith("data:") and not (out / uri).exists():
+                  missing.append(uri)
+          if missing:
+              raise SystemExit("Missing glTF dependencies: " + ", ".join(missing))
           (out / "SOURCE.txt").write_text(
               "Tree Small 02 by Rico Cilliers / Poly Haven. CC0 1.0. "
-              "Official Poly Haven 1K glTF package. Isolated preview asset; "
-              "inspect and optimize before runtime use.\\n", encoding="utf-8")
+              "Downloaded through the official Poly Haven API at 1K resolution. "
+              "Preview asset only; optimize and test before runtime use.\\n",
+              encoding="utf-8")
+          print(f"Verified {len(downloads)} files; all glTF buffer/image references exist.")
           PY
       - name: Commit downloaded asset to preview only
         run: |
@@ -39,5 +61,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/trees/tree_small_02
           git diff --cached --quiet && { echo "No new asset files to commit"; exit 0; }
-          git commit -m "Add Poly Haven Tree Small 02 preview asset"
+          git commit -m "Add complete Poly Haven Tree Small 02 preview asset"
           git push
