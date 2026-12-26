@@ -10,45 +10,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download lowest-resolution tree model
+      - name: Download complete 1K tree package
         shell: bash
         run: |
           python - <<'PY'
-          import json, pathlib, requests
-          s = requests.Session()
-          s.headers["User-Agent"] = "GoolahBazyPreview/1.0 (https://github.com/saidmannan/New-goolah-bazy-preview; mobile game asset test)"
-          info = s.get("https://api.polyhaven.com/files/tree_small_02", timeout=30)
-          info.raise_for_status()
-          data = info.json()
-          print("Available formats:", list(data.keys()))
-          fmt = "gltf" if "gltf" in data else ("glb" if "glb" in data else None)
-          if not fmt:
-              raise SystemExit("No glTF/GLB format found in Poly Haven response")
-          levels = data[fmt]
-          level = "1k" if "1k" in levels else sorted(levels.keys())[0]
-          entry = levels[level]
-          primary = entry.get(fmt)
-          if not primary:
-              raise SystemExit("Primary model file missing from API response")
+          import io, pathlib, requests, zipfile
+          url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/tree_small_02.zip"
+          response = requests.get(url, timeout=180, headers={"User-Agent":"GoolahBazyPreview/1.0"})
+          response.raise_for_status()
+          archive = zipfile.ZipFile(io.BytesIO(response.content))
           out = pathlib.Path("assets/trees/tree_small_02")
           out.mkdir(parents=True, exist_ok=True)
-          files = {primary.get("filename") or primary["url"].split("/")[-1].split("?")[0]: primary}
-          files.update(entry.get("include", {}))
-          for name, meta in files.items():
-              url = meta.get("url")
-              if not url:
-                  continue
-              target = out / pathlib.Path(name).name
-              target.parent.mkdir(parents=True, exist_ok=True)
-              response = s.get(url, timeout=120)
-              response.raise_for_status()
-              target.write_bytes(response.content)
-              print(f"Downloaded {target}: {len(response.content)} bytes")
+          names = [n for n in archive.namelist() if not n.endswith("/")]
+          if not any(n.lower().endswith((".gltf", ".glb")) for n in names):
+              raise SystemExit("Archive does not contain a glTF/GLB model")
+          for name in names:
+              target = out / pathlib.PurePosixPath(name).name
+              target.write_bytes(archive.read(name))
+              print(f"Extracted {target}: {target.stat().st_size} bytes")
           (out / "SOURCE.txt").write_text(
               "Tree Small 02 by Rico Cilliers / Poly Haven. CC0 1.0. "
-              "Downloaded via the official Poly Haven API at 1k resolution. "
-              "This is an isolated preview asset; inspect and optimize before runtime use.\\n",
-              encoding="utf-8")
+              "Official Poly Haven 1K glTF package. Isolated preview asset; "
+              "inspect and optimize before runtime use.\\n", encoding="utf-8")
           PY
       - name: Commit downloaded asset to preview only
         run: |
