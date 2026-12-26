@@ -39,66 +39,36 @@ jobs:
           import io, json, os, urllib.request, zipfile
           OUT = "_site/assets/terrain"
           UA = "GoolahBazy-Preview/1.0 (https://github.com/saidmannan/New-goolah-bazy-preview; mobile game preview)"
-          manifest = {}
-          def request(url, timeout=60):
-              req = urllib.request.Request(url, headers={"User-Agent": UA})
-              return urllib.request.urlopen(req, timeout=timeout)
-          def find_map(node, wanted):
-              if isinstance(node, dict):
-                  for key, value in node.items():
-                      if key.lower() in wanted and isinstance(value, dict):
-                          jpg = value.get("jpg")
-                          if isinstance(jpg, dict) and jpg.get("url"):
-                              return jpg["url"]
-                      found = find_map(value, wanted)
-                      if found: return found
-              elif isinstance(node, list):
-                  for value in node:
-                      found = find_map(value, wanted)
-                      if found: return found
-              return None
-          # Poly Haven: fine desert, red desert and moonlit dirt materials.
-          poly = {
-              "desert_sand": ("aerial_sand", 15),
-              "red_desert": ("red_sand", 2),
-              "moonlit": ("dirt_aerial_02", 20),
-          }
-          for name, (asset_id, tile_m) in poly.items():
-              with request("https://api.polyhaven.com/files/" + asset_id, 30) as response:
-                  data = json.load(response)
-              low = data.get("1k") or data.get("1K") or data
-              diffuse = find_map(low, {"diffuse"})
-              normal = find_map(low, {"nor_gl", "normal_gl", "normal (gl)"})
-              if not diffuse or not normal:
-                  raise RuntimeError("Missing 1K maps for Poly Haven asset " + asset_id)
-              for suffix, url in (("diffuse", diffuse), ("normal", normal)):
-                  target = os.path.join(OUT, name + "_" + suffix + ".jpg")
-                  with request(url) as response, open(target, "wb") as file:
-                      file.write(response.read())
-                  print(target, os.path.getsize(target))
-              manifest[name] = {"source": "https://polyhaven.com/a/" + asset_id, "license": "CC0", "resolution": "1K", "tile_width_m": tile_m}
-          # ambientCG: short lawn, dry neutral arena floor for the snow-themed arena,
-          # and snow texture used only on the surrounding landscape.
-          ambient = {
+          assets = {
+              "Ground096A": ("desert_sand", 2),
               "Grass001": ("meadow", 1.4),
-              "Ground096A": ("snow_arena", 2),
+              "Ground043": ("snow_arena", 3),
+              "Gravel025": ("red_desert", 1.5),
+              "Ground051": ("moonlit", 2),
               "Snow015": ("snow_environment", 2),
           }
-          for asset_id, (name, tile_m) in ambient.items():
+          manifest = {}
+          for asset_id, (name, tile_m) in assets.items():
               url = "https://ambientcg.com/get?file=" + asset_id + "_1K-JPG.zip"
-              with request(url) as response:
+              req = urllib.request.Request(url, headers={"User-Agent": UA})
+              with urllib.request.urlopen(req, timeout=90) as response:
                   archive = zipfile.ZipFile(io.BytesIO(response.read()))
               members = archive.namelist()
               color = next((p for p in members if p.lower().endswith("_color.jpg")), None)
               normal = next((p for p in members if p.lower().endswith("_normalgl.jpg")), None)
               if not color or not normal:
-                  raise RuntimeError("Missing Color/NormalGL maps in ambientCG " + asset_id + ": " + str(members[:12]))
+                  raise RuntimeError("Missing Color/NormalGL maps in " + asset_id + ": " + str(members[:20]))
               for suffix, member in (("diffuse", color), ("normal", normal)):
                   target = os.path.join(OUT, name + "_" + suffix + ".jpg")
                   with open(target, "wb") as file:
                       file.write(archive.read(member))
                   print(target, os.path.getsize(target))
-              manifest[name] = {"source": "https://ambientcg.com/view?id=" + asset_id, "license": "CC0", "resolution": "1K JPG", "tile_width_m": tile_m}
+              manifest[name] = {
+                  "source": "https://ambientcg.com/view?id=" + asset_id,
+                  "license": "CC0",
+                  "resolution": "1K JPG",
+                  "tile_width_m": tile_m
+              }
           with open(os.path.join(OUT, "manifest.json"), "w", encoding="utf-8") as file:
               json.dump(manifest, file, ensure_ascii=False, indent=2)
           PY
