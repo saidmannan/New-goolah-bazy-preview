@@ -21,10 +21,21 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Prepare lean Pages site (exclude Blender/source files)
+        run: |
+          mkdir -p _site
+          rsync -a --exclude='.git/' --exclude='.github/' \
+            --exclude='assets/trees/tree_small_02/tree_small_02.blend' \
+            --exclude='assets/trees/tree_small_02/tree_small_02.bin' \
+            --exclude='assets/trees/tree_small_02/tree_small_02_1k.gltf' \
+            --exclude='assets/trees/tree_small_02/textures/' \
+            --exclude='assets/trees/tree_small_02/SOURCE.txt' \
+            ./ _site/
+          du -sh _site
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - name: Deploy preview
         id: deployment
         uses: actions/deploy-pages@v4
