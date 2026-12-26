@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/optimize-tree.yml'
       - 'assets/trees/tree_small_02/**'
+      - 'index.html'
   workflow_dispatch:
 permissions:
   contents: write
