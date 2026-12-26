@@ -23,6 +23,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #5e3a10,0 3px 6px rgb
 <div id="bar"><button id="view">نمای مات‌ها</button><button id="reset">شروع دوباره</button></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>if(!/^(saidmannan\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)){document.documentElement.innerHTML='<body style="font-family:Tahoma;text-align:center;padding:40px;direction:rtl;background:#0f4c5c;color:#fff"><h2>گله‌بازی</h2><p>نسخهٔ رسمی بازی فقط در این آدرس است:</p><p dir="ltr"><a style="color:#ffe27a" href="https://saidmannan.github.io/New-goolah-bazy/">saidmannan.github.io/New-goolah-bazy</a></p></body>';throw new Error('stop')}
 
 (function(){
@@ -114,6 +115,17 @@ for(var k=0;k<5;k++){var a=k*Math.PI*2/5+rnd()*.35,hh=h*(.42+rnd()*.25),len=h*(.
 for(var q=0;q<3;q++){var aa=a+(q-1)*.72,mid=tip.clone().add(new THREE.Vector3(Math.cos(aa)*len*.28,len*.14,Math.sin(aa)*len*.28)),end=mid.clone().add(new THREE.Vector3(Math.cos(aa)*len*.42,len*.2,Math.sin(aa)*len*.42));putBranch(tip,mid,.035,.012);putBranch(mid,end,.018,.004);tips.push(end);var twigA=end.clone().add(new THREE.Vector3(Math.cos(aa+.55)*len*.08,len*.04,Math.sin(aa+.55)*len*.08)),twigB=end.clone().add(new THREE.Vector3(Math.cos(aa-.55)*len*.08,len*.04,Math.sin(aa-.55)*len*.08));putBranch(end,twigA,.009,.002);putBranch(end,twigB,.009,.002);tips.push(twigA,twigB)}tips.push(tip)}
 for(var j=0;j<leafCount;j++){var c=tips[j%tips.length],u=rnd()*2-1,a=rnd()*Math.PI*2,rad=Math.pow(rnd(),.62)*1.05,w=Math.sqrt(1-u*u);du.position.set(c.x+w*Math.cos(a)*rad,c.y+u*rad*.82,c.z+w*Math.sin(a)*rad);var dir=new THREE.Vector3(Math.cos(a),u*.7,Math.sin(a));du.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());du.rotateY(rnd()*6.28);du.scale.set(.75+rnd()*.75,.8+rnd()*.8,1);du.updateMatrix();lv.setMatrixAt(ln,du.matrix);if(lv.setColorAt){var shade=.72+rnd()*.42;lv.setColorAt(ln,tc.setRGB(shade,shade,shade*.9))}ln++}}
 branches.count=bn;lv.count=ln;branches.castShadow=!lowEnd;branches.receiveShadow=true;lv.frustumCulled=false;S.add(branches);S.add(lv);
+// Replace the temporary procedural trees only after the real, optimized asset loads.
+if(THREE.GLTFLoader){
+ var treeLoader=new THREE.GLTFLoader();
+ treeLoader.load('assets/trees/tree_small_02/tree_small_02_optimized.glb',function(gltf){
+  var realTree=gltf.scene;
+  realTree.traverse(function(o){if(o.isMesh){o.castShadow=!lowEnd;o.receiveShadow=false;if(o.material){o.material.needsUpdate=true}}});
+  var positions=[[-9.9,-20],[9.9,-20],[-10.1,-16.5],[10.1,-16.5],[-9.8,-13],[9.8,-13],[-10,-9.5],[10,-9.5]];
+  S.remove(branches);S.remove(lv);
+  positions.forEach(function(p){var tree=realTree.clone(true);tree.position.set(p[0],0,p[1]);tree.scale.setScalar(1);S.add(tree)});
+ },undefined,function(err){console.warn('Optimized tree asset could not be loaded; keeping preview fallback trees.',err)});
+}
 var gd=new THREE.Mesh(new THREE.CircleGeometry(28,48),new THREE.MeshLambertMaterial({color:0x4f9230}));gd.rotation.x=-Math.PI/2;gd.position.set(0,-.15,-5);S.add(gd);
 function nz(x,y){function h(i,j){var v=Math.sin(i*127.1+j*311.7)*43758.5453;return v-Math.floor(v)}var i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;a=a*a*(3-2*a);b=b*b*(3-2*b);return(h(i,j)*(1-a)+h(i+1,j)*a)*(1-b)+(h(i,j+1)*(1-a)+h(i+1,j+1)*a)*b}
 function rg(x,z){var v=0,am=.55,f=.11;for(var o=0;o<5;o++){var r=1-Math.abs(2*nz(x*f+7*o,z*f)-1);v+=am*r*r;am*=.5;f*=2.1}return v}
