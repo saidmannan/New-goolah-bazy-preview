@@ -48,4 +48,5 @@ jobs:
           git add assets/trees/tree_small_02/tree_small_02_optimized.glb
           git diff --cached --quiet && { echo "Optimized model unchanged"; exit 0; }
           git commit -m "Add optimized mobile tree model to preview"
+          git pull --rebase origin main
           git push
