@@ -485,7 +485,41 @@ function paintArena(i){
   var v=cx.createRadialGradient(512,480,40,512,480,700);v.addColorStop(0,'rgba(115,145,205,.12)');v.addColorStop(1,'rgba(0,0,0,.42)');cx.fillStyle=v;cx.fillRect(0,0,1024,1024);
  }
  tex.needsUpdate=true;gm.bumpScale=i===1?.48:i===2?.32:i===4?.55:1.05;
-}function applyArena(i){var A=AR[i];arSel=i;paintArena(i);PM.color.setHex([0x9b8060,0x566c37,0xe1e7ed,0x9c5035,0x35415d][i]);HM.color.setHex([0x4d7a3a,0x315b28,0x8797a7,0x87502f,0x25344a][i]);if(MTN)MTN.color.setHex(i===4?0x2c385c:0xffffff);SKY.forEach(function(p){p.visible=i<2});gm.color.setRGB(A.g[0],A.g[1],A.g[2]);S.fog.color.setHex(A.f);S.background.setHex(A.f);wall.material.color.setHex(0xffffff);HM.color.setHex(A.hd);PM.color.setHex(A.pb);sun.color.setHex(A.sn);sun.intensity=A.si;sk.material=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){float t=smoothstep(-.05,.6,h);vec3 c=mix(vec3('+A.h.join(',')+'),vec3('+A.t.join(',')+'),t);gl_FragColor=vec4(c,1.);}'})}
+}
+var groundMapSets=[
+ {dir:'desert-sand',name:'aerial_sand'},
+ {dir:'meadow-ground',name:'aerial_grass_rock'},
+ {dir:'dry-earth',name:'dirt_aerial_02'},
+ {dir:'red-desert',name:'aerial_ground_rock'},
+ {dir:'dry-earth',name:'dirt_aerial_02'}
+],groundMaps={},groundLoader=new THREE.TextureLoader(),snowOuter=null;
+function groundTexture(path,isColor,callback){
+ groundLoader.load(path,function(t){
+  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
+  t.repeat.set(1/28,1/28);t.offset.set(5/28,19/28);
+  if(isColor)t.encoding=THREE.sRGBEncoding;
+  t.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy());
+  callback(t);
+ },undefined,function(e){console.warn('Ground asset failed:',path,e)});
+}
+function loadGroundSet(i){
+ if(!groundMaps[i]){
+  var a=groundMapSets[i],base='assets/ground/'+a.dir+'/'+a.name;
+  groundMaps[i]={loading:true};
+  var pending=3,pack={};
+  function ready(){pending--;if(!pending){groundMaps[i]=pack;if(arSel===i){gm.map=pack.diff;gm.normalMap=pack.normal;gm.roughnessMap=pack.rough;gm.bumpMap=null;gm.normalScale.set(.28,.28);gm.needsUpdate=true}}}
+  groundTexture(base+'_diff_1k.jpg',true,function(t){pack.diff=t;ready()});
+  groundTexture(base+'_nor_gl_1k.jpg',false,function(t){pack.normal=t;ready()});
+  groundTexture(base+'_rough_1k.jpg',false,function(t){pack.rough=t;ready()});
+ }else if(!groundMaps[i].loading&&groundMaps[i].diff&&arSel===i){
+  gm.map=groundMaps[i].diff;gm.normalMap=groundMaps[i].normal;gm.roughnessMap=groundMaps[i].rough;gm.bumpMap=null;gm.normalScale.set(.28,.28);gm.needsUpdate=true;
+ }
+ if(i===2&&!snowOuter){
+  groundTexture('assets/ground/snowy-environment-only/snow_field_aerial_col_1k.jpg',true,function(t){snowOuter=t;if(arSel===2){gd.material.map=t;gd.material.color.setHex(0xffffff);gd.material.needsUpdate=true}});
+ }else if(i===2&&snowOuter){gd.material.map=snowOuter;gd.material.color.setHex(0xffffff);gd.material.needsUpdate=true}
+ if(i!==2){gd.material.map=null;gd.material.color.setHex(0x4f9230);gd.material.needsUpdate=true}
+}
+function applyArena(i){var A=AR[i];arSel=i;paintArena(i);loadGroundSet(i);PM.color.setHex([0x9b8060,0x566c37,0xe1e7ed,0x9c5035,0x35415d][i]);HM.color.setHex([0x4d7a3a,0x315b28,0x8797a7,0x87502f,0x25344a][i]);if(MTN)MTN.color.setHex(i===4?0x2c385c:0xffffff);SKY.forEach(function(p){p.visible=i<2});gm.color.setRGB(A.g[0],A.g[1],A.g[2]);S.fog.color.setHex(A.f);S.background.setHex(A.f);wall.material.color.setHex(0xffffff);HM.color.setHex(A.hd);PM.color.setHex(A.pb);sun.color.setHex(A.sn);sun.intensity=A.si;sk.material=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){float t=smoothstep(-.05,.6,h);vec3 c=mix(vec3('+A.h.join(',')+'),vec3('+A.t.join(',')+'),t);gl_FragColor=vec4(c,1.);}'})}
 function rowOf(title,items,get,set){var r=document.createElement('div');r.style.cssText='display:flex;flex-direction:column;gap:6px;align-items:center';var l=document.createElement('div');l.textContent=title;l.style.cssText='font-size:16px;font-weight:bold';r.appendChild(l);var w=document.createElement('div');w.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center';var bs=[];function h2(){bs.forEach(function(b,k){var on=get()===k;b.style.borderColor=on?'#ffe27a':'#fff';b.style.transform=on?'scale(1.08)':'scale(1)';b.style.fontWeight=on?'bold':'normal';b.textContent=(on?'✓ ':'')+items[k]})}items.forEach(function(n,k){var b=document.createElement('button');b.textContent=n;b.style.cssText='font-size:15px;padding:9px 14px;border:3px solid #fff';b.onclick=function(){set(k);h2();rowsU()};bs.push(b);w.appendChild(b)});ROWS.push(h2);h2();r.appendChild(w);return r}
 var cr=document.createElement('div');cr.textContent='SMQ';cr.style.cssText='font-size:20px;letter-spacing:8px;color:#ffe27a;font-weight:bold;margin-top:-10px';
 var ct=document.createElement('div');ct.textContent='رنگ گله‌ها';ct.style.cssText='font-size:16px;font-weight:bold;margin-bottom:-4px';
