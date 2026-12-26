@@ -32,6 +32,61 @@ jobs:
             --exclude='assets/trees/tree_small_02/SOURCE.txt' \
             ./ _site/
           du -sh _site
+      - name: Download lightweight CC0 ground materials from Poly Haven
+        run: |
+          mkdir -p _site/assets/terrain
+          python - <<'PY'
+          import json, os, urllib.request
+          assets = {
+            "desert_sand": ("aerial_sand", 15),
+            "meadow": ("sparse_grass", 2),
+            "snow": ("snow_02", 2),
+            "red_desert": ("terrain_red_01", 2),
+            "moonlit": ("dirt_aerial_02", 20),
+          }
+          out = "_site/assets/terrain"
+          manifest = {}
+          def find_map(node, wanted):
+              if isinstance(node, dict):
+                  for key, value in node.items():
+                      if key.lower() in wanted and isinstance(value, dict):
+                          jpg = value.get("jpg")
+                          if isinstance(jpg, dict) and jpg.get("url"):
+                              return jpg["url"]
+                      found = find_map(value, wanted)
+                      if found:
+                          return found
+              elif isinstance(node, list):
+                  for value in node:
+                      found = find_map(value, wanted)
+                      if found:
+                          return found
+              return None
+          for name, (asset_id, tile_m) in assets.items():
+              api_url = "https://api.polyhaven.com/files/" + asset_id
+              with urllib.request.urlopen(api_url, timeout=30) as response:
+                  data = json.load(response)
+              low = data.get("1k") or data.get("1K") or data
+              diffuse = find_map(low, {"diffuse"})
+              normal = find_map(low, {"nor_gl", "normal_gl", "normal (gl)"})
+              if not diffuse or not normal:
+                  raise RuntimeError("Missing 1K diffuse/normal map for " + asset_id)
+              for suffix, url in (("diffuse", diffuse), ("normal", normal)):
+                  target = os.path.join(out, name + "_" + suffix + ".jpg")
+                  request = urllib.request.Request(url, headers={"User-Agent": "GoolahBazy-Preview/1.0"})
+                  with urllib.request.urlopen(request, timeout=60) as response, open(target, "wb") as file:
+                      file.write(response.read())
+                  print(target, os.path.getsize(target))
+              manifest[name] = {
+                  "polyhaven_asset": asset_id,
+                  "resolution": "1K JPG",
+                  "tile_width_m": tile_m,
+                  "license": "CC0",
+                  "source": "https://polyhaven.com/a/" + asset_id
+              }
+          with open(os.path.join(out, "manifest.json"), "w", encoding="utf-8") as file:
+              json.dump(manifest, file, ensure_ascii=False, indent=2)
+          PY
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
