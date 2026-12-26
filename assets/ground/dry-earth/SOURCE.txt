@@ -1,0 +1,11 @@
+Poly Haven: https://polyhaven.com/a/dirt_aerial_02
+License: CC0 1.0. Downloaded via the official Poly Haven API.
+Selected maps (1K) for mobile preview use:
+- Diffuse: dirt_aerial_02_diff_1k.jpg (431838 bytes)
+- nor_dx: dirt_aerial_02_nor_dx_1k.jpg (595473 bytes)
+- nor_gl: dirt_aerial_02_nor_gl_1k.jpg (607060 bytes)
+- rough_ao: dirt_aerial_02_rough_ao_1k.jpg (601431 bytes)
+- arm: dirt_aerial_02_arm_1k.jpg (183942 bytes)
+- AO: dirt_aerial_02_ao_1k.jpg (479824 bytes)
+- Displacement: dirt_aerial_02_disp_1k.jpg (184730 bytes)
+- Rough: dirt_aerial_02_rough_1k.jpg (239194 bytes)

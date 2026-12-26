@@ -1,0 +1,11 @@
+Poly Haven: https://polyhaven.com/a/aerial_sand
+License: CC0 1.0. Downloaded via the official Poly Haven API.
+Selected maps (1K) for mobile preview use:
+- Diffuse: aerial_sand_diff_1k.jpg (490916 bytes)
+- nor_dx: aerial_sand_nor_dx_1k.jpg (648259 bytes)
+- nor_gl: aerial_sand_nor_gl_1k.jpg (665488 bytes)
+- rough_ao: aerial_sand_rough_ao_1k.jpg (647431 bytes)
+- arm: aerial_sand_arm_1k.jpg (184628 bytes)
+- AO: aerial_sand_ao_1k.jpg (470122 bytes)
+- Displacement: aerial_sand_disp_1k.jpg (209123 bytes)
+- Rough: aerial_sand_rough_1k.jpg (205159 bytes)

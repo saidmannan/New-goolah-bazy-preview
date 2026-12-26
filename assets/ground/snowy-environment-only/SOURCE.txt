@@ -1,0 +1,10 @@
+Poly Haven: https://polyhaven.com/a/snow_field_aerial
+License: CC0 1.0. Downloaded via the official Poly Haven API.
+Selected maps (1K) for mobile preview use:
+- Diffuse: snow_field_aerial_col_1k.jpg (754873 bytes)
+- nor_dx: snow_field_aerial_nor_dx_1k.jpg (635799 bytes)
+- nor_gl: snow_field_aerial_nor_gl_1k.jpg (640692 bytes)
+- arm: snow_field_aerial_arm_1k.jpg (260092 bytes)
+- AO: snow_field_aerial_ao_1k.jpg (255532 bytes)
+- Displacement: snow_field_aerial_height_1k.jpg (175501 bytes)
+- Rough: snow_field_aerial_rough_1k.jpg (497955 bytes)
