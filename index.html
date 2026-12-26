@@ -28,12 +28,12 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #5e3a10,0 3px 6px rgb
 (function(){
 var cv=document.getElementById('c');
 var R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
-R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;
+var isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),lowEnd=(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);R.setPixelRatio(Math.min(devicePixelRatio,lowEnd?1:(isMobile?1.25:1.5)));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;
 var S=new THREE.Scene();S.background=new THREE.Color(0xbcd8f2);S.fog=new THREE.Fog(0xbcd8f2,25,60);
 var cam=new THREE.PerspectiveCamera(60,1,.02,100);
 S.add(new THREE.HemisphereLight(0xdfe8ff,0x8a7a60,.7));
-R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-var sun=new THREE.DirectionalLight(0xfff0c4,1.55);sun.position.set(4,8,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);var shc=sun.shadow.camera;shc.left=shc.bottom=-2.5;shc.right=shc.top=2.5;shc.near=.5;shc.far=25;sun.shadow.bias=-.0003;sun.shadow.normalBias=.002;S.add(sun);S.add(sun.target);
+R.shadowMap.enabled=!lowEnd;R.shadowMap.type=THREE.PCFSoftShadowMap;
+var sun=new THREE.DirectionalLight(0xfff0c4,1.55);sun.position.set(4,8,3);sun.castShadow=true;sun.shadow.mapSize.set(isMobile?1024:1536,isMobile?1024:1536);var shc=sun.shadow.camera;shc.left=shc.bottom=-2.5;shc.right=shc.top=2.5;shc.near=.5;shc.far=25;sun.shadow.bias=-.0003;sun.shadow.normalBias=.002;S.add(sun);S.add(sun.target);
 var sk=new THREE.Mesh(new THREE.SphereGeometry(90,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){float t=smoothstep(-.05,.6,h);vec3 c=mix(vec3(.68,.84,.98),vec3(.14,.45,.92),t);gl_FragColor=vec4(c,1.);}'}));S.add(sk);
 
 /* environment for metal */
