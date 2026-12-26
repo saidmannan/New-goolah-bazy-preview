@@ -1,0 +1,50 @@
+name: Optimize and publish preview tree
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/optimize-tree.yml'
+      - 'assets/trees/tree_small_02/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install glTF optimizer
+        run: npm install --global @gltf-transform/cli
+      - name: Build mobile-friendly GLB
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="assets/trees/tree_small_02/tree_small_02_1k.gltf"
+          OUT="assets/trees/tree_small_02/tree_small_02_optimized.glb"
+          test -s "$SRC"
+          gltf-transform inspect "$SRC"
+          gltf-transform optimize "$SRC" "$OUT" \
+            --compress quantize \
+            --simplify true \
+            --simplify-ratio 0.12 \
+            --simplify-error 0.02 \
+            --texture-compress webp \
+            --texture-size 512 \
+            --flatten false \
+            --join false \
+            --instance false
+          test -s "$OUT"
+          echo "Optimized model size:"
+          ls -lh "$OUT"
+          gltf-transform inspect "$OUT"
+      - name: Commit optimized model to preview only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/trees/tree_small_02/tree_small_02_optimized.glb
+          git diff --cached --quiet && { echo "Optimized model unchanged"; exit 0; }
+          git commit -m "Add optimized mobile tree model to preview"
+          git push
