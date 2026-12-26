@@ -119,6 +119,7 @@ branches.count=bn;lv.count=ln;branches.castShadow=!lowEnd;branches.receiveShadow
 // Load the real Poly Haven tree asset. Remove the visibly old procedural trees
 // so a failed model load cannot masquerade as the new result.
 S.remove(branches);S.remove(lv);
+var treeInstances=[];
 var treeStatus=document.createElement('div');
 treeStatus.style.cssText='position:fixed;top:8px;left:8px;z-index:20;padding:6px 9px;border-radius:6px;background:#18252ddd;color:#fff;font:12px Tahoma;direction:rtl;max-width:90vw';
 treeStatus.textContent='در حال بارگذاری مدل واقعی درخت…';document.body.appendChild(treeStatus);
@@ -136,7 +137,7 @@ if(THREE.GLTFLoader){
   treeRoot.traverse(function(o){if(o.isMesh){meshCount++;o.visible=true;o.frustumCulled=false;o.castShadow=!lowEnd;o.receiveShadow=false;if(o.material){o.material.side=THREE.DoubleSide;o.material.needsUpdate=true}}});
   if(!meshCount)throw new Error('فایل دریافت شد، اما هیچ مش سه‌بعدی در مدل پیدا نشد');
   var positions=[[-7.2,-16],[7.2,-16],[-7.2,-8],[7.2,-8],[-7.2,0],[7.2,0],[-7.2,8],[7.2,8]];
-  positions.forEach(function(p){var tree=treeRoot.clone(true);tree.position.set(p[0],0,p[1]);S.add(tree)});
+  positions.forEach(function(p){var tree=treeRoot.clone(true);tree.position.set(p[0],0,p[1]);S.add(tree);treeInstances.push(tree)});
   treeStatus.textContent='درخت واقعی آماده شد؛ '+meshCount+' بخش سه‌بعدی';treeStatus.style.background='#176b39';
   setTimeout(function(){if(treeStatus.parentNode)treeStatus.parentNode.removeChild(treeStatus)},3500);
  },function(xhr){if(xhr.total)treeStatus.textContent='بارگذاری مدل درخت: '+Math.round(xhr.loaded/xhr.total*100)+'٪'},function(err){treeFail(err&&err.message?err.message:String(err))});
@@ -465,6 +466,45 @@ function snowUpdate(dt){
  }
  o.attribute.needsUpdate=true;
 }
+function windUpdate(dt){
+ var t=performance.now()*.00045;
+ treeInstances.forEach(function(tree,i){
+  tree.rotation.z=Math.sin(t+i*1.7)*.007;
+  tree.rotation.x=Math.cos(t*.83+i*1.3)*.004;
+ });
+}
+var dustParticles=(function(){
+ var count=lowEnd?44:88,a=new Float32Array(count*3);
+ for(var i=0;i<count;i++){
+  var x,z;do{x=(Math.random()-.5)*28;z=-26+Math.random()*42}while(Math.abs(x)<5.8&&z>-20&&z<10);
+  a[i*3]=x;a[i*3+1]=.12+Math.random()*.9;a[i*3+2]=z;
+ }
+ var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));
+ var m=new THREE.PointsMaterial({color:0xc8a77a,size:.055,transparent:true,opacity:.22,depthWrite:false,sizeAttenuation:true});
+ var p=new THREE.Points(g,m);p.frustumCulled=false;p.visible=false;S.add(p);
+ return{points:p,positions:a,attribute:g.attributes.position};
+})();
+function dustUpdate(dt){
+ var o=dustParticles,active=arSel===0||arSel===3;o.points.visible=active;if(!active)return;
+ o.points.material.color.setHex(arSel===3?0xc77b55:0xc8ad83);
+ var a=o.positions;
+ for(var i=0;i<a.length/3;i++){
+  var k=i*3;a[k]+=(.08+(i%4)*.018)*dt;a[k+2]+=.035*dt;a[k+1]+=(Math.sin(performance.now()*.0006+i)*.008)*dt;
+  if(a[k]>14||a[k+2]>17){var x,z;do{x=-14+Math.random()*28;z=-26+Math.random()*42}while(Math.abs(x)<5.8&&z>-20&&z<10);a[k]=x;a[k+1]=.12+Math.random()*.9;a[k+2]=z}
+ }
+ o.attribute.needsUpdate=true;
+}
+var moonGroup=(function(){
+ var g=new THREE.Group();
+ var disc=new THREE.Mesh(new THREE.SphereGeometry(.72,20,14),new THREE.MeshBasicMaterial({color:0xe9f0ff,fog:false}));
+ disc.position.set(-12,18,-38);g.add(disc);
+ var cv=document.createElement('canvas');cv.width=cv.height=128;var x=cv.getContext('2d'),q=x.createRadialGradient(64,64,8,64,64,62);
+ q.addColorStop(0,'rgba(210,228,255,.42)');q.addColorStop(.45,'rgba(157,190,244,.16)');q.addColorStop(1,'rgba(100,140,220,0)');
+ x.fillStyle=q;x.fillRect(0,0,128,128);
+ var halo=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,fog:false}));
+ halo.position.copy(disc.position);halo.scale.set(5.5,5.5,1);g.add(halo);S.add(g);g.visible=false;return g;
+})();
+
 function loadTerrain(i){
  Object.keys(terrainTextureCache).forEach(function(k){
   if(Number(k)!==i){
@@ -562,7 +602,7 @@ function paintArena(i){
   var v=cx.createRadialGradient(512,480,40,512,480,700);v.addColorStop(0,'rgba(115,145,205,.12)');v.addColorStop(1,'rgba(0,0,0,.42)');cx.fillStyle=v;cx.fillRect(0,0,1024,1024);
  }
  tex.needsUpdate=true;gm.bumpScale=i===1?.48:i===2?.32:i===4?.55:1.05;
-}function applyArena(i){var A=AR[i];arSel=i;loadTerrain(i);applySnowEnvironment(i);PM.color.setHex([0x9b8060,0x566c37,0xe1e7ed,0x9c5035,0x35415d][i]);HM.color.setHex([0x4d7a3a,0x315b28,0x8797a7,0x87502f,0x25344a][i]);if(MTN)MTN.color.setHex(i===4?0x2c385c:(i===2?0xeaf2ff:0xffffff));SKY.forEach(function(p){p.visible=i<2});gm.color.setHex(i===4?0x8793ad:(i===2?0xdde5ef:0xffffff));gm.bumpMap=null;gm.bumpScale=0;S.fog.color.setHex(A.f);S.background.setHex(A.f);wall.material.color.setHex(0xffffff);HM.color.setHex(A.hd);PM.color.setHex(A.pb);sun.color.setHex(A.sn);sun.intensity=A.si;sk.material=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){float t=smoothstep(-.05,.6,h);vec3 c=mix(vec3('+A.h.join(',')+'),vec3('+A.t.join(',')+'),t);gl_FragColor=vec4(c,1.);}'})}
+}function applyArena(i){var A=AR[i];arSel=i;loadTerrain(i);applySnowEnvironment(i);PM.color.setHex([0x9b8060,0x566c37,0xe1e7ed,0x9c5035,0x35415d][i]);HM.color.setHex([0x4d7a3a,0x315b28,0x8797a7,0x87502f,0x25344a][i]);if(MTN)MTN.color.setHex(i===4?0x2c385c:(i===2?0xeaf2ff:0xffffff));moonGroup.visible=i===4;SKY.forEach(function(p){p.visible=i<2});gm.color.setHex(i===4?0x8793ad:(i===2?0xdde5ef:0xffffff));gm.bumpMap=null;gm.bumpScale=0;S.fog.color.setHex(A.f);S.background.setHex(A.f);wall.material.color.setHex(0xffffff);HM.color.setHex(A.hd);PM.color.setHex(A.pb);sun.color.setHex(A.sn);sun.intensity=A.si;sk.material=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){float t=smoothstep(-.05,.6,h);vec3 c=mix(vec3('+A.h.join(',')+'),vec3('+A.t.join(',')+'),t);gl_FragColor=vec4(c,1.);}'})}
 applyArena(arSel);
 function rowOf(title,items,get,set){var r=document.createElement('div');r.style.cssText='display:flex;flex-direction:column;gap:6px;align-items:center';var l=document.createElement('div');l.textContent=title;l.style.cssText='font-size:16px;font-weight:bold';r.appendChild(l);var w=document.createElement('div');w.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center';var bs=[];function h2(){bs.forEach(function(b,k){var on=get()===k;b.style.borderColor=on?'#ffe27a':'#fff';b.style.transform=on?'scale(1.08)':'scale(1)';b.style.fontWeight=on?'bold':'normal';b.textContent=(on?'✓ ':'')+items[k]})}items.forEach(function(n,k){var b=document.createElement('button');b.textContent=n;b.style.cssText='font-size:15px;padding:9px 14px;border:3px solid #fff';b.onclick=function(){set(k);h2();rowsU()};bs.push(b);w.appendChild(b)});ROWS.push(h2);h2();r.appendChild(w);return r}
 var cr=document.createElement('div');cr.textContent='SMQ';cr.style.cssText='font-size:20px;letter-spacing:8px;color:#ffe27a;font-weight:bold;margin-top:-10px';
@@ -760,7 +800,7 @@ function camUpdate(){
  cam.position.lerp(des,.1);HEDGE.forEach(function(h){h.visible=h.userData.front?cam.position.z<8.4:Math.abs(cam.position.x)<4.3});if(shakeA>.002){cam.position.x+=(Math.random()-.5)*shakeA;cam.position.y+=(Math.random()-.5)*shakeA*.7;shakeA*=.85}lk.lerp(dl,.1);cam.lookAt(lk);ringUpdate();sun.target.position.set(lk.x,0,lk.z);sun.position.set(lk.x+4,8,lk.z+3);sun.target.updateMatrixWorld()}
 var last=performance.now();
 (function loop(t){var dt=Math.min((t-last)/1000,.05);last=t;
- for(var i=0;i<6;i++)step(dt/6);camUpdate();tick();snowUpdate(dt);R.render(S,cam);requestAnimationFrame(loop)})(last);
+ for(var i=0;i<6;i++)step(dt/6);camUpdate();tick();snowUpdate(dt);dustUpdate(dt);windUpdate(dt);R.render(S,cam);requestAnimationFrame(loop)})(last);
 })();
 </script>
 <div style="position:fixed;left:0;right:0;bottom:2px;text-align:center;font:10px Tahoma;color:#fff;opacity:.55;pointer-events:none;z-index:5;text-shadow:0 1px 2px #000">© ۲۰۲۶ سعید عبدالمنان قتالی · تمام حقوق محفوظ است</div>
