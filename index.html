@@ -132,7 +132,7 @@ inst(eg,EM,280,function(i){var f=F[i];du.position.set(f[0],f[1],f[2]).addScaledV
  var petals=new THREE.InstancedMesh(petalGeo,new THREE.MeshLambertMaterial({color:0xffffff}),600);
  var obj=new THREE.Object3D(),cc=new THREE.Color(),n0=0,w=0;
  for(var q=0;q<150;q++){
-  var fx=side*(3.65+rnd()*1.05),fz=-18+rnd()*26;
+  var fx=side*(5.15+rnd()*.5),fz=-18+rnd()*26;
   if(Math.abs(fz+1)<1.1||Math.abs(fz+4)<1.1||Math.abs(fz+9)<1.1||Math.abs(fz+14)<1.1)continue;
   var fh=.12+rnd()*.2,fy=H(fx,fz);
   obj.position.set(fx,fy+fh/2,fz);obj.rotation.set(0,0,(rnd()-.5)*.22);obj.scale.set(1,fh,1);obj.updateMatrix();stems.setMatrixAt(w,obj.matrix);
