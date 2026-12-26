@@ -79,7 +79,15 @@ gm.onBeforeCompile=function(shader){
  float gNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gHash(i),gHash(i+vec2(1.,0.)),f.x),mix(gHash(i+vec2(0.,1.)),gHash(i+vec2(1.,1.)),f.x),f.y);}
  float gFbm(vec2 p){float v=0.0,a=.5;for(int i=0;i<4;i++){v+=gNoise(p)*a;p*=2.03;a*=.5;}return v;}
  `);
- shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ float bumpH=(uArena>0.5&&uArena<1.5)?gFbm(vGroundPos.xz*34.0)*.0025+gNoise(vGroundPos.xz*115.0)*.00045:gFbm(vGroundPos.xz*22.0)*.006+gNoise(vGroundPos.xz*88.0)*.0018;
+ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);
+ vec3 r1=cross(q1,normal),r2=cross(normal,q0);
+ float det=dot(q0,r1);
+ vec3 surfGrad=sign(det)*(dFdx(bumpH)*r1+dFdy(bumpH)*r2);
+ normal=normalize(abs(det)*normal-surfGrad);
+`);
+shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  vec2 gp=vGroundPos.xz;
  float broad=gFbm(gp*1.35);
  float mid=gFbm(gp*8.0);
@@ -107,22 +115,37 @@ gm.customProgramCacheKey=function(){return 'natural-ground-v1'};
 
 
 // Very short 3D turf: low blades, kept below the rolling play pieces.
-var grassGeo=new THREE.PlaneGeometry(.012,.034,1,1);
+// Dense, very short crossed grass blades. One instanced draw keeps mobile cost low.
+var grassVerts=[],grassInd=[];
+for(var gb=0;gb<3;gb++){
+ var ang=gb*Math.PI/3,dx=Math.cos(ang),dz=Math.sin(ang),base=grassVerts.length/3;
+ var h=.027+(gb%2)*.003,w=.0032;
+ for(var gy=0;gy<3;gy++){
+  var t=gy/2,curve=t*t*.004;
+  var cx=dx*curve,cz=dz*curve,ww=w*(1-t*.78);
+  grassVerts.push(cx-dz*ww,h*t,cz+dx*ww,cx+dz*ww,h*t,cz-dx*ww);
+ }
+ for(var gs=0;gs<2;gs++){var a=base+gs*2;grassInd.push(a,a+1,a+2,a+1,a+3,a+2)}
+}
+var grassGeo=new THREE.BufferGeometry();
+grassGeo.setAttribute('position',new THREE.Float32BufferAttribute(grassVerts,3));
+grassGeo.setIndex(grassInd);grassGeo.computeVertexNormals();
 var grassMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide});
-var grassMesh=new THREE.InstancedMesh(grassGeo,grassMat,1800);
+var grassMesh=new THREE.InstancedMesh(grassGeo,grassMat,7500);
 var grassDummy=new THREE.Object3D(),grassSeed=4421;
 function grassRand(){grassSeed=(grassSeed*1664525+1013904223)>>>0;return grassSeed/4294967296}
-for(var gi=0;gi<1800;gi++){
+for(var gi=0;gi<7500;gi++){
  var gx=-4.85+grassRand()*9.7,gz=-18.7+grassRand()*27.4;
- if(MATS.some(function(M){return Math.hypot(gx-M.x,gz-M.z)<.34})){gi--;continue}
- var gh=.55+grassRand()*.9;
- grassDummy.position.set(gx,H(gx,gz)+.002+gh*.017,gz);
+ if(MATS.some(function(M){return Math.hypot(gx-M.x,gz-M.z)<.36})){gi--;continue}
+ var gh=.62+grassRand()*.72;
+ grassDummy.position.set(gx,H(gx,gz)+.001,gz);
  grassDummy.rotation.set(0,grassRand()*Math.PI,0);
- grassDummy.scale.set(1,gh,1);grassDummy.updateMatrix();grassMesh.setMatrixAt(gi,grassDummy.matrix);
- var shade=.72+grassRand()*.55;
- grassMesh.setColorAt(gi,new THREE.Color(.32*shade,.48*shade,.16*shade));
+ grassDummy.scale.set(.72+grassRand()*.7,gh,.72+grassRand()*.7);
+ grassDummy.updateMatrix();grassMesh.setMatrixAt(gi,grassDummy.matrix);
+ var shade=.68+grassRand()*.62;
+ grassMesh.setColorAt(gi,new THREE.Color(.27*shade,.43*shade,.12*shade));
 }
-grassMesh.visible=false;grassMesh.frustumCulled=false;S.add(grassMesh);
+grassMesh.visible=false;grassMesh.frustumCulled=false;grassMesh.instanceMatrix.needsUpdate=true;S.add(grassMesh);
 var SX0=-2.7,SX1=2.7,SZ0=-6.3,SZ1=-5.7;
 S.add(new THREE.Mesh(grid(-5,5,-19,9,.1,function(x,z){return MATS.some(function(M){return Math.abs(x-M.x)<.3&&Math.abs(z-M.z)<.3})}),gm));
 MATS.forEach(function(M){S.add(new THREE.Mesh(grid(M.x-.3,M.x+.3,M.z-.3,M.z+.3,.005,null),gm))});MATS.forEach(function(M,i){var d=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.004,16),new THREE.MeshBasicMaterial({color:i%2?0x3a6fd0:0xd04a3a}));d.position.set(M.x+.4,H(M.x+.4,M.z)+.003,M.z);mk.push(d)});
